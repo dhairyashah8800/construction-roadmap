@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construction AI Roadmap Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06060A;
+    --surface: rgba(255,255,255,0.015);
+    --surface2: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.04);
+    --text: #D8D4CC;
+    --text-dim: #666;
+    --text-faint: #444;
+    --text-ghost: #2A2A2A;
+    --p0: #D4915E; --p0bg: #1C1408;
+    --p1: #45B5AA; --p1bg: #081614;
+    --p2: #7EAA5E; --p2bg: #0C1408;
+    --p3: #A87ED4; --p3bg: #10081A;
+    --p4: #D45E6E; --p4bg: #1A080B;
+    --course: #45B5AA;
+    --practice: #7EAA5E;
+    --learning: #D4915E;
+    --setup: #A87ED4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0A0A10; }
+  ::-webkit-scrollbar-thumb { background: #222; border-radius: 3px; }
+
+  @keyframes pulseGlow { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .container { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+  /* ── Header ── */
+  .header {
+    padding: 32px 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(170deg, #06060A 0%, #0A0F1A 50%, #06060A 100%);
+    position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 40%, rgba(69,181,170,0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 80% 60%, rgba(168,126,212,0.04) 0%, transparent 50%);
+  }
+  .header .container { position: relative; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+  .header h1 {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: clamp(24px, 4.5vw, 34px); font-weight: 400;
+    line-height: 1.2; color: #EAE8E3; margin-bottom: 4px;
+  }
+  .header-sub { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A4A4A; }
+  .pct-big {
+    font-family: 'IBM Plex Mono', monospace; font-size: 38px; font-weight: 500;
+    color: var(--p1); line-height: 1; text-align: right;
+  }
+  .pct-big span { font-size: 16px; color: var(--text-faint); }
+  .pct-sub { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-faint); margin-top: 4px; text-align: right; }
+
+  /* ── Progress bar ── */
+  .bar-track { height: 3px; background: #111; border-radius: 2px; overflow: hidden; margin-top: 20px; }
+  .bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; background: linear-gradient(90deg, var(--p1), var(--p2), var(--p3)); }
+
+  /* ── Phase cards (big picture) ── */
+  .phase-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 24px 0 0; }
+  @media (max-width: 640px) { .phase-grid { grid-template-columns: repeat(3, 1fr); } }
+  .phase-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 12px; cursor: pointer;
+    transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .phase-card:hover { background: var(--surface2); }
+  .phase-card.current { border-color: var(--accent-color, var(--p1)); }
+  .phase-card.future { opacity: 0.35; }
+  .phase-card .pulse-dot {
+    position: absolute; top: 7px; right: 9px;
+    width: 7px; height: 7px; border-radius: 50%;
+    animation: pulseGlow 2s infinite;
+  }
+  .phase-card-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.2em; margin-bottom: 6px; }
+  .phase-card-title { font-size: 11px; color: #BBB; line-height: 1.35; margin-bottom: 10px; min-height: 30px; }
+  .phase-card .mini-bar { height: 2px; background: #1A1A1A; border-radius: 1px; overflow: hidden; }
+  .phase-card .mini-fill { height: 100%; border-radius: 1px; transition: width 0.5s; }
+  .phase-card-count { font-family: 'IBM Plex Mono', monospace; font-size: 9px; color: var(--text-faint); margin-top: 6px; text-align: right; }
+
+  /* ── Next up banner ── */
+  .next-banner {
+    padding: 14px 18px; border-radius: 8px; cursor: pointer; margin-top: 16px;
+    background: linear-gradient(135deg, rgba(69,181,170,0.06) 0%, rgba(69,181,170,0.02) 100%);
+    border: 1px solid rgba(69,181,170,0.1);
+    display: flex; gap: 12px; align-items: center; transition: background 0.2s;
+  }
+  .next-banner:hover { background: rgba(69,181,170,0.08); }
+  .next-tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.15em;
+    color: var(--p1); padding: 3px 8px; background: rgba(69,181,170,0.1);
+    border-radius: 3px; white-space: nowrap;
+  }
+  .next-name { font-size: 13px; color: #AAA; flex: 1; }
+  .next-arrow { color: #333; font-size: 14px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    margin-top: 20px; position: sticky; top: 0; background: var(--bg); z-index: 10;
+  }
+  .tab {
+    padding: 10px 16px; background: none; border: none; cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+    color: var(--text-faint); border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .tab.active { color: var(--p1); border-bottom-color: var(--p1); }
+  .tab-spacer { flex: 1; }
+  .tab.reset { font-size: 10px; color: var(--text-ghost); }
+
+  /* ── All-phases list ── */
+  .phase-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; border-radius: 8px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border);
+    margin-bottom: 4px; transition: all 0.2s;
+    animation: slideIn 0.3s ease both;
+  }
+  .phase-row:hover { background: var(--surface2); }
+  .phase-row-left { display: flex; align-items: center; gap: 14px; }
+  .phase-orb {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    position: relative; flex-shrink: 0;
+  }
+  .phase-orb .pulse-dot {
+    position: absolute; top: -2px; right: -2px;
+    width: 8px; height: 8px; border-radius: 50%;
+    animation: pulseGlow 2s infinite;
+  }
+  .phase-row-title { font-size: 14px; color: #CCC; }
+  .phase-row-meta { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-faint); margin-top: 2px; }
+  .phase-row-right { display: flex; align-items: center; gap: 12px; }
+  .phase-row-bar { width: 60px; height: 3px; background: #151515; border-radius: 2px; overflow: hidden; }
+  .phase-row-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+  .phase-row-pct { font-family: 'IBM Plex Mono', monospace; font-size: 11px; min-width: 32px; text-align: right; }
+
+  /* ── Detail view ── */
+  .phase-nav { display: flex; gap: 4px; margin-bottom: 20px; }
+  .phase-nav-btn {
+    flex: 1; padding: 8px 4px; border: none; border-radius: 4px; cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+    background: var(--surface); color: #333;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .phase-nav-btn.active { border-bottom-color: currentColor; }
+  .detail-header-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.25em; margin-bottom: 6px; }
+  .detail-header-title { font-family: 'DM Serif Display', Georgia, serif; font-size: 24px; font-weight: 400; color: #EAE8E3; margin-bottom: 8px; }
+  .detail-header-why { font-size: 13px; color: var(--text-dim); line-height: 1.6; font-style: italic; }
+  .detail-bar-wrap { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .detail-bar-track { flex: 1; height: 3px; background: #111; border-radius: 2px; overflow: hidden; }
+  .detail-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+  .detail-bar-pct { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+
+  .track-label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.15em;
+    margin-bottom: 10px; padding-bottom: 6px;
+  }
+
+  /* ── Step row ── */
+  .step-row {
+    display: flex; gap: 14px; padding: 14px 16px; border-radius: 6px;
+    margin-bottom: 2px; align-items: flex-start; transition: background 0.15s;
+    border-left: 2px solid transparent;
+  }
+  .step-row:hover { background: rgba(255,255,255,0.02); }
+  .step-row.is-next { border-left-color: var(--accent); }
+  .checkbox {
+    width: 22px; height: 22px; min-width: 22px; border-radius: 5px;
+    border: 2px solid var(--text-ghost); background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s; font-size: 12px; margin-top: 1px;
+    color: transparent;
+  }
+  .checkbox:hover { transform: scale(1.12); border-color: #555; }
+  .checkbox.checked { color: var(--accent); }
+  .step-type { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 0.1em; opacity: 0.7; }
+  .step-next-tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 8px; letter-spacing: 0.1em;
+    padding: 1px 6px; border-radius: 3px; display: inline-block;
+  }
+  .step-name { font-size: 14px; margin-top: 4px; transition: color 0.2s; }
+  .step-name.done { color: #555; text-decoration: line-through; text-decoration-color: #333; }
+  .step-detail { font-size: 12px; color: #555; line-height: 1.6; margin-top: 6px; }
+  .step-link {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    text-decoration: none; display: inline-block; margin-top: 6px;
+  }
+
+  /* ── Phase bottom nav ── */
+  .phase-bottom-nav { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .phase-bottom-btn {
+    background: none; border: 1px solid #1A1A1A; border-radius: 6px;
+    padding: 8px 16px; cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #555;
+    transition: all 0.2s;
+  }
+  .phase-bottom-btn:hover { border-color: #333; color: #888; }
+
+  /* ── Completion celebration ── */
+  .celebration {
+    text-align: center; padding: 60px 20px; animation: fadeIn 0.5s ease;
+  }
+  .celebration-emoji { font-size: 48px; margin-bottom: 16px; }
+  .celebration h2 {
+    font-family: 'DM Serif Display', Georgia, serif; font-size: 28px;
+    font-weight: 400; color: var(--p2); margin-bottom: 8px;
+  }
+  .celebration p { font-size: 14px; color: var(--text-dim); max-width: 460px; margin: 0 auto; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+/* ═══════════════════════════ DATA ═══════════════════════════ */
+const PHASES = [
+  {
+    id:"p0", num:0, label:"ZERO", title:"Validate & Get Claude-Fluent",
+    duration:"Weeks 1–2", color:"#D4915E", bg:"#1C1408",
+    why:"Don't spend weeks learning before talking to real people. Do both simultaneously — mornings learning, afternoons interviewing.",
+    tracks:[
+      { name:"Track A — Domain Validation", color:"#D4915E", steps:[
+        { id:"p0a1", name:"Interview 10 Construction Professionals", detail:"PMs, superintendents, estimators, subs, owners. Ask: 'What's the most annoying repetitive task in your week?' Document every answer verbatim.", type:"practice" },
+        { id:"p0a2", name:"Audit Your Own Experience", detail:"List every friction point from your masters, site exposure, family/peer conversations. Slow RFIs, manual daily logs, Excel scheduling, permit chaos, spec cross-referencing, change order disputes.", type:"practice" },
+        { id:"p0a3", name:"Research Existing Tools & Find Gaps", detail:"Study Procore, PlanGrid, Bluebeam, Buildertrend. Sweet spot: problems big tools ignore because they serve enterprise, not small-to-mid GCs.", type:"practice" },
+        { id:"p0a4", name:"Pre-Sell Before Building", detail:"Ask contacts: 'If I built a tool that did X, would you pay $30–50/month?' You need 3 people who say yes with conviction, not politeness.", type:"practice" },
+      ]},
+      { name:"Track B — Claude Fluency", color:"#45B5AA", steps:[
+        { id:"p0b1", name:"Claude 101 (Anthropic Academy)", detail:"~2 hours. Free at anthropic.skilljar.com. Take Day 1. Covers core features, prompt patterns, everyday workflows.", type:"course", link:"https://anthropic.skilljar.com/claude-101" },
+        { id:"p0b2", name:"AI Fluency: Framework & Foundations", detail:"~3 hours. Mental models for AI collaboration. Critical for non-CS backgrounds — teaches reasoning patterns, not just tool usage.", type:"course", link:"https://anthropic.skilljar.com/" },
+        { id:"p0b3", name:"Learn Prompting Fundamentals", detail:"Read Anthropic's prompt engineering docs. Practice with real construction workflows — generate a daily report from notes until Claude produces what a super would accept.", type:"practice", link:"https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview" },
+        { id:"p0b4", name:"Test Raw AI Outputs With Real Users", detail:"Show your best prompt outputs to interviewees. 'Would this daily report be useful? What's missing?' Validates both the problem AND AI capability simultaneously.", type:"practice" },
+      ]}
+    ]
+  },
+  {
+    id:"p1", num:1, label:"ONE", title:"Learn the Stack by Building Something Ugly",
+    duration:"Weeks 3–6", color:"#45B5AA", bg:"#081614",
+    why:"You now know the problem and confirmed the AI can do the core job. Learn the tools by building — not by completing courses in isolation.",
+    tracks:[{ name:null, color:"#45B5AA", steps:[
+      { id:"p1s1", name:"Claude Code in Action (Course)", detail:"YOUR MOST IMPORTANT COURSE. ~4 hrs. Covers file manipulation, context management, custom commands, MCP basics, GitHub integration. Take before building anything.", type:"course", link:"https://anthropic.skilljar.com/claude-code-in-action" },
+      { id:"p1s2", name:"Set Up Your Machine", detail:"Install VS Code, Node.js, Git, Claude Code CLI. Ask Claude Code to help you install and configure each tool — it explains what each does as you go.", type:"setup" },
+      { id:"p1s3", name:"Learn Programming Concepts (Just-in-Time)", detail:"Don't take a full course. As you encounter concepts (variables, functions, APIs), ask Claude to explain in construction analogies. 'Explain APIs like I'm explaining submittals to a new PM.'", type:"learning" },
+      { id:"p1s4", name:"Learn Git Basics", detail:"Clone, commit, push, pull. Think of it like version control for drawings — same concept. Claude Code handles most Git ops for you, but understand what's happening.", type:"learning" },
+      { id:"p1s5", name:"Build the Ugly MVP", detail:"Use Claude Code. 2–3 weeks of your weekly hours. Don't worry about design, auth, or payments. Build the ONE core function. Deploy to Vercel free tier.", type:"practice" },
+      { id:"p1s6", name:"Get It In Front of 3–5 People", detail:"Share the ugly prototype. Watch them use it. Every confusion = feature insight. Every 'can it also do X?' = your roadmap. Don't explain — observe.", type:"practice" },
+    ]}]
+  },
+  {
+    id:"p2", num:2, label:"TWO", title:"Build It Properly — The Infrastructure Phase",
+    duration:"Weeks 7–12", color:"#7EAA5E", bg:"#0C1408",
+    why:"Infrastructure is where non-technical builders hit a wall. You know what to build from user feedback — now add auth, databases, file handling, and reliability. Claude Code does the heavy lifting, but understand what it's building.",
+    tracks:[{ name:null, color:"#7EAA5E", steps:[
+      { id:"p2s1", name:"Set Up Supabase (DB + Auth + Storage)", detail:"Replaces 3 tools. PostgreSQL database, authentication (login/signup), file storage (PDFs/drawings). Ask Claude Code to set up and explain the schema.", type:"setup" },
+      { id:"p2s2", name:"Implement User Authentication", detail:"Contractor A must never see Contractor B's data. Claude Code scaffolds Supabase Auth with row-level security. Ask Claude to explain with construction analogies.", type:"setup" },
+      { id:"p2s3", name:"Build File Upload & PDF Processing", detail:"Construction = PDFs. Accept uploads, store securely, extract text for AI. For scanned docs you'll need OCR. Test with real specs, not samples.", type:"setup" },
+      { id:"p2s4", name:"Design Your Database Schema", detail:"Tables: users, projects, documents, AI outputs, activity logs. Most bugs come from bad data structure, not bad AI. Review schema with Claude.", type:"setup" },
+      { id:"p2s5", name:"Build AI Reliability Layers", detail:"Structured JSON outputs, retry logic, validation layers, graceful error messages. This separates a demo from a product.", type:"practice" },
+      { id:"p2s6", name:"Rebuild Core Product with CLAUDE.md", detail:"Create CLAUDE.md defining project structure, naming conventions, architecture. Transplant proven logic into a real foundation.", type:"practice" },
+      { id:"p2s7", name:"Building with the Claude API (Course)", detail:"~8 hours. Take NOW, not earlier. Covers API auth, multi-turn conversations, tool use, structured outputs. Take over 2 weeks.", type:"course", link:"https://anthropic.skilljar.com/" },
+      { id:"p2s8", name:"User Testing Every 2 Weeks", detail:"Don't disappear into building mode. Show progress to beta users biweekly. If users stop responding, the tool isn't solving their problem.", type:"practice" },
+    ]}]
+  },
+  {
+    id:"p3", num:3, label:"THREE", title:"Security, Monetization & Legal Guardrails",
+    duration:"Weeks 12–16", color:"#A87ED4", bg:"#10081A",
+    why:"Construction firms are protective of their data. Earn trust before asking for money, and add legal protection before shipping anything that could generate liability.",
+    tracks:[{ name:null, color:"#A87ED4", steps:[
+      { id:"p3s1", name:"Data Privacy & Zero-Data-Retention", detail:"Anthropic's API does NOT train on your data. Create a clear data handling policy you can explain to customers before they upload proprietary documents.", type:"learning" },
+      { id:"p3s2", name:"Add an AI Disclaimer", detail:"LEGALLY IMPORTANT: 'This tool assists with [X] — all outputs should be reviewed by a qualified professional.' Protects you from liability.", type:"setup" },
+      { id:"p3s3", name:"Terms of Service & Privacy Policy", detail:"Claude can draft these. Have a lawyer review (~$500–1000). Focus on: limitation of liability, data handling, acceptable use.", type:"setup" },
+      { id:"p3s4", name:"Add Error Logging & Monitoring", detail:"Add Sentry (free tier). Log which API calls failed, which documents caused issues, which users hit problems. This is how you debug.", type:"setup" },
+      { id:"p3s5", name:"Integrate Stripe for Payments", detail:"NOW add payments — after active users confirm value. Claude Code writes the full integration. Free trial + one paid tier. $39–99/month.", type:"setup" },
+      { id:"p3s6", name:"Polish the UI", detail:"Use ShadCN UI. Doesn't need to be beautiful, but professional and trustworthy. Construction PMs judge software quickly.", type:"practice" },
+    ]}]
+  },
+  {
+    id:"p4", num:4, label:"FOUR", title:"Launch, Grow & Build the Next Thing",
+    duration:"Weeks 16–24+", color:"#D45E6E", bg:"#1A080B",
+    why:"Distribution in construction works through trust, referrals, and demonstrated ROI. Your engineering network and domain credibility are your channel.",
+    tracks:[{ name:null, color:"#D45E6E", steps:[
+      { id:"p4s1", name:"Build in Public on LinkedIn", detail:"Post specific, valuable content with construction insights and real results. Your CE background and Ivy League credential make you credible.", type:"practice" },
+      { id:"p4s2", name:"Direct Outreach & Pilot Programs", detail:"LinkedIn = awareness. Actual sales: direct outreach to PMs and estimators. Offer 3-month pilot programs. Goal = case studies and testimonials.", type:"practice" },
+      { id:"p4s3", name:"Ship Weekly Improvements", detail:"Every week: fix bugs, add one feature, improve one UX flow. Speed of iteration is your advantage over enterprise software's 6-month cycles.", type:"practice" },
+      { id:"p4s4", name:"Advanced Courses (As Needed)", detail:"MCP, Advanced MCP, Agent Skills — take when your product needs them, not before.", type:"course" },
+      { id:"p4s5", name:"Custom Automation Consulting", detail:"Offer to firms: 'I'll build a custom AI workflow for [process]' at $2K–10K. Funds product development AND reveals new pain points.", type:"practice" },
+      { id:"p4s6", name:"Start Your Second Tool", detail:"Once #1 has paying users, start #2. You'll build 3x faster. A suite of construction AI tools is more defensible than one point solution.", type:"practice" },
+    ]}]
+  },
+];
+
+const TYPE_META = {
+  course:   { color:"#45B5AA", label:"COURSE",  icon:"◈" },
+  practice: { color:"#7EAA5E", label:"DO",      icon:"◆" },
+  learning: { color:"#D4915E", label:"LEARN",   icon:"◇" },
+  setup:    { color:"#A87ED4", label:"SETUP",   icon:"◈" },
+};
+
+const ALL_STEPS = PHASES.flatMap(p => p.tracks.flatMap(t => t.steps));
+const TOTAL = ALL_STEPS.length;
+const STORAGE_KEY = "construction-ai-roadmap-v3";
+
+/* ═══════════════════════════ STATE ═══════════════════════════ */
+let state = {
+  checked: {},
+  startDate: null,
+  expandedPhase: "p0",
+  view: "map", // map | detail
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state.checked = saved.checked || {};
+      state.startDate = saved.startDate || null;
+    }
+  } catch {}
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ checked: state.checked, startDate: state.startDate }));
+  } catch {}
+}
+
+function toggle(id) {
+  state.checked[id] = !state.checked[id];
+  if (!state.checked[id]) delete state.checked[id];
+  if (!state.startDate) state.startDate = new Date().toISOString();
+  save();
+  render();
+}
+
+function resetAll() {
+  if (!confirm("Reset all progress? This cannot be undone.")) return;
+  state.checked = {};
+  state.startDate = null;
+  localStorage.removeItem(STORAGE_KEY);
+  render();
+}
+
+function setView(v) { state.view = v; render(); }
+function setPhase(id) { state.expandedPhase = id; state.view = "detail"; render(); }
+
+/* ═══════════════════════════ COMPUTED ═══════════════════════════ */
+function getStats() {
+  const doneCount = Object.values(state.checked).filter(Boolean).length;
+  const pct = Math.round((doneCount / TOTAL) * 100);
+  const phaseStats = PHASES.map(p => {
+    const steps = p.tracks.flatMap(t => t.steps);
+    const done = steps.filter(s => state.checked[s.id]).length;
+    return { ...p, total: steps.length, done, pct: Math.round((done / steps.length) * 100) };
+  });
+  const currentIdx = phaseStats.findIndex(p => p.pct < 100);
+  const activeIdx = currentIdx === -1 ? phaseStats.length - 1 : currentIdx;
+  const nextStep = ALL_STEPS.find(s => !state.checked[s.id]);
+  const days = state.startDate ? Math.floor((Date.now() - new Date(state.startDate).getTime()) / 86400000) : 0;
+  return { doneCount, pct, phaseStats, activeIdx, nextStep, days };
+}
+
+/* ═══════════════════════════ RENDER ═══════════════════════════ */
+function render() {
+  const { doneCount, pct, phaseStats, activeIdx, nextStep, days } = getStats();
+  const app = document.getElementById("app");
+
+  let html = "";
+
+  /* ── Header ── */
+  html += `<div class="header"><div class="container">
+    <div>
+      <h1>Construction AI Roadmap</h1>
+      <div class="header-sub">${TOTAL} steps · 24 weeks · Claude + Gemini + GPT synthesis</div>
+    </div>
+    <div>
+      <div class="pct-big" style="color:${pct === 100 ? '#7EAA5E' : '#45B5AA'}">${pct}<span>%</span></div>
+      <div class="pct-sub">${doneCount}/${TOTAL} COMPLETE${days > 0 ? ` · DAY ${days}` : ''}</div>
+    </div>
+  </div>
+  <div class="container"><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></div>
+  </div>`;
+
+  /* ── Phase cards ── */
+  html += `<div class="container"><div class="phase-grid">`;
+  phaseStats.forEach((p, i) => {
+    const isCurrent = i === activeIdx;
+    const isDone = p.pct === 100;
+    const isFuture = i > activeIdx;
+    html += `<div class="phase-card ${isCurrent ? 'current' : ''} ${isFuture ? 'future' : ''}"
+      style="background:${isCurrent ? p.bg : 'var(--surface)'}; ${isCurrent ? `border-color:${p.color}30;` : ''}"
+      onclick="setPhase('${p.id}')">
+      ${isCurrent && !isDone ? `<div class="pulse-dot" style="background:${p.color}"></div>` : ''}
+      <div class="phase-card-label" style="color:${isDone ? '#555' : p.color}">${isDone ? '✓ ' : ''}PHASE ${p.num}</div>
+      <div class="phase-card-title" style="color:${isDone ? '#666' : '#BBB'}">${p.title}</div>
+      <div class="mini-bar"><div class="mini-fill" style="width:${p.pct}%;background:${p.color}"></div></div>
+      <div class="phase-card-count">${p.done}/${p.total}</div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  /* ── Next step ── */
+  if (nextStep) {
+    const nextPhase = PHASES.find(p => p.tracks.some(t => t.steps.some(s => s.id === nextStep.id)));
+    html += `<div class="next-banner" onclick="setPhase('${nextPhase.id}')">
+      <span class="next-tag">NEXT UP</span>
+      <span class="next-name">${esc(nextStep.name)}</span>
+      <span class="next-arrow">→</span>
+    </div>`;
+  }
+
+  /* ── Tabs ── */
+  html += `<div class="tabs">
+    <button class="tab ${state.view === 'map' ? 'active' : ''}" onclick="setView('map')">All Phases</button>
+    <button class="tab ${state.view === 'detail' ? 'active' : ''}" onclick="setView('detail')">Detailed View</button>
+    <div class="tab-spacer"></div>
+    <button class="tab reset" onclick="resetAll()">RESET</button>
+  </div>`;
+
+  /* ── View content ── */
+  if (state.view === "map") {
+    html += renderMapView(phaseStats, activeIdx);
+  } else {
+    html += renderDetailView(phaseStats, activeIdx, nextStep);
+  }
+
+  html += `</div>`; // close container
+  app.innerHTML = html;
+}
+
+function renderMapView(phaseStats, activeIdx) {
+  let h = `<div style="padding:20px 0">`;
+  if (getStats().pct === 100) {
+    h += `<div class="celebration">
+      <div class="celebration-emoji">🏗️</div>
+      <h2>Roadmap Complete</h2>
+      <p>You've gone from civil engineer to construction tech builder. Now keep shipping.</p>
+    </div>`;
+  }
+  phaseStats.forEach((p, i) => {
+    const isCurrent = i === activeIdx;
+    const isDone = p.pct === 100;
+    h += `<div class="phase-row" style="animation-delay:${i * 0.06}s;
+      ${isCurrent ? `background:${p.bg}; border-color:${p.color}20;` : ''}"
+      onclick="setPhase('${p.id}')">
+      <div class="phase-row-left">
+        <div class="phase-orb" style="background:${isDone ? p.color + '15' : isCurrent ? p.color + '12' : '#111'};
+          border:1.5px solid ${isDone ? p.color + '40' : isCurrent ? p.color + '30' : '#1A1A1A'};
+          color:${isDone || isCurrent ? p.color : '#333'}">
+          ${isDone ? '✓' : p.num}
+          ${isCurrent && !isDone ? `<div class="pulse-dot" style="background:${p.color}"></div>` : ''}
+        </div>
+        <div>
+          <div class="phase-row-title">${p.title}</div>
+          <div class="phase-row-meta">${p.duration} · ${p.done}/${p.total} steps</div>
+        </div>
+      </div>
+      <div class="phase-row-right">
+        <div class="phase-row-bar"><div class="phase-row-fill" style="width:${p.pct}%;background:${p.color}"></div></div>
+        <div class="phase-row-pct" style="color:${isDone ? p.color : 'var(--text-faint)'}">${p.pct}%</div>
+        <span style="color:#2A2A2A;font-size:14px">→</span>
+      </div>
+    </div>`;
+  });
+  h += `</div>`;
+  return h;
+}
+
+function renderDetailView(phaseStats, activeIdx, nextStep) {
+  const phase = PHASES.find(p => p.id === state.expandedPhase) || PHASES[0];
+  const ps = phaseStats.find(p => p.id === phase.id);
+  let h = `<div style="padding:20px 0;animation:slideIn 0.25s ease">`;
+
+  /* Phase nav */
+  h += `<div class="phase-nav">`;
+  PHASES.forEach(p => {
+    const active = p.id === state.expandedPhase;
+    h += `<button class="phase-nav-btn ${active ? 'active' : ''}" style="color:${active ? p.color : '#333'};
+      ${active ? `background:${p.color}18;border-bottom-color:${p.color}` : ''}"
+      onclick="setPhase('${p.id}')">P${p.num}</button>`;
+  });
+  h += `</div>`;
+
+  /* Phase header */
+  h += `<div style="margin-bottom:24px">
+    <div class="detail-header-label" style="color:${phase.color}">PHASE ${phase.num} · ${phase.label} · ${phase.duration}</div>
+    <h2 class="detail-header-title">${phase.title}</h2>
+    <p class="detail-header-why">${phase.why}</p>
+    <div class="detail-bar-wrap">
+      <div class="detail-bar-track"><div class="detail-bar-fill" style="width:${ps.pct}%;background:${phase.color}"></div></div>
+      <span class="detail-bar-pct" style="color:${phase.color}">${ps.pct}%</span>
+    </div>
+  </div>`;
+
+  /* Steps */
+  phase.tracks.forEach((track, ti) => {
+    if (track.name) {
+      h += `<div class="track-label" style="color:${track.color};border-bottom:1px solid ${track.color}15">${track.name}</div>`;
+    }
+    track.steps.forEach(step => {
+      const done = !!state.checked[step.id];
+      const tm = TYPE_META[step.type];
+      const isNext = nextStep && nextStep.id === step.id;
+      h += `<div class="step-row ${isNext ? 'is-next' : ''}" style="${isNext ? `background:${phase.color}08;border-left-color:${phase.color}` : ''}">
+        <div class="checkbox ${done ? 'checked' : ''}" onclick="event.stopPropagation();toggle('${step.id}')"
+          style="${done ? `border-color:${phase.color};background:${phase.color}20;color:${phase.color}` : ''}">
+          ${done ? '✓' : ''}
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="step-type" style="color:${tm.color}">${tm.icon} ${tm.label}</span>
+            ${isNext ? `<span class="step-next-tag" style="color:${phase.color};background:${phase.color}15">NEXT</span>` : ''}
+          </div>
+          <div class="step-name ${done ? 'done' : ''}" style="color:${done ? '#555' : '#CCC'}">${esc(step.name)}</div>
+          <p class="step-detail">${esc(step.detail)}</p>
+          ${step.link ? `<a href="${step.link}" target="_blank" class="step-link" style="color:${tm.color}">→ Open ↗</a>` : ''}
+        </div>
+      </div>`;
+    });
+    if (ti < phase.tracks.length - 1) h += `<div style="height:16px"></div>`;
+  });
+
+  /* Bottom nav */
+  h += `<div class="phase-bottom-nav">`;
+  if (phase.num > 0) {
+    h += `<button class="phase-bottom-btn" onclick="setPhase('${PHASES[phase.num - 1].id}')">← Phase ${phase.num - 1}</button>`;
+  } else { h += `<div></div>`; }
+  if (phase.num < 4) {
+    const np = PHASES[phase.num + 1];
+    h += `<button class="phase-bottom-btn" style="border-color:${np.color}25;color:${np.color}" onclick="setPhase('${np.id}')">Phase ${phase.num + 1} →</button>`;
+  } else { h += `<div></div>`; }
+  h += `</div>`;
+
+  h += `</div>`;
+  return h;
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+/* ═══════════════════════════ INIT ═══════════════════════════ */
+load();
+render();
+</script>
+</body>
+</html>
